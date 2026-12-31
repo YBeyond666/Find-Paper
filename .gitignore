@@ -1,0 +1,39 @@
+# macOS and editor files
+.DS_Store
+*.xcuserstate
+xcuserdata/
+
+# Python environments and caches
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+
+# Local configuration and data
+.env
+.env.*
+*.log
+*.db
+*.sqlite
+*.sqlite3
+*.sqlite-wal
+*.sqlite-shm
+*.sqlite3-wal
+*.sqlite3-shm
+*.pem
+*.key
+*.pdf
+
+# Build, packaging and historical development outputs
+/build/
+/.build/
+/dist/
+/DerivedData/
+*.app/
+*.zip
+*.dmg
+*.pkg
+/qa/
+/recovered/
+/swift-cache*/
+/unpacked/
