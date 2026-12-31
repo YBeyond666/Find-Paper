@@ -1,0 +1,51 @@
+name: Publish Find Paper v1.0.0
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-v1.0.0.yml]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    if: github.repository == 'YBeyond666/Find-Paper' && github.event.before == '42600c421905d03e98fa2bb2865d55e74b200a5fe594459b9d975682f0a4d3f7'
+    runs-on: macos-15
+    timeout-minutes: 20
+    env:
+      SOURCE_SHA: '42600c421905d03e98fa2bb2865d55e74b200a5fe594459b9d975682f0a4d3f7'
+      PACKAGE: Find-Paper-macOS-v1.0.0.zip
+    steps:
+      - name: Build the reviewed source
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(uname -m)" = arm64
+          mkdir source
+          curl --fail --location --retry 3 --silent --show-error "https://api.github.com/repos/YBeyond666/Find-Paper/tarball/$SOURCE_SHA" -o source.tar.gz
+          tar -xzf source.tar.gz -C source --strip-components 1
+          cd source
+          bash build.sh "$GITHUB_WORKSPACE/$PACKAGE"
+      - name: Verify the package and run offline tests
+        shell: bash
+        run: |
+          set -euo pipefail
+          ditto -x -k "$PACKAGE" extracted
+          app="$PWD/extracted/Find Paper.app"
+          codesign --verify --strict --deep "$app"
+          test "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = 1.0.0
+          test "$(plutil -extract CFBundleVersion raw "$app/Contents/Info.plist")" = 31
+          test "$(lipo -archs "$app/Contents/MacOS/PaperInbox")" = arm64
+          export FIND_PAPER_PYTHON="$app/Contents/Resources/Python/arm64/bin/python3.12"
+          bash source/Scripts/check.sh
+          shasum -a 256 "$PACKAGE" > "$PACKAGE.sha256"
+          cat "$PACKAGE.sha256"
+      - name: Publish the release and checksum
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh release create v1.0.0 "$PACKAGE" "$PACKAGE.sha256" --repo "$GITHUB_REPOSITORY" --target "$SOURCE_SHA" \
+            --title 'Find Paper v1.0.0' \
+            --notes '适用于 Apple Silicon 和 macOS 13 及以上。构建号 31，包含论文检索、全文获取、Zotero 归档及 PDF2zh 翻译队列。使用本地临时签名，未做 Apple 开发者签名或公证。请在下载后核对 SHA-256。Zotero 与 PDF2zh 服务需要另行配置。'
